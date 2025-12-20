@@ -5,6 +5,7 @@ import {
   Breadcrumb,
   VideoCard,
   Button,
+  Input,
   Modal,
   ModalHeader,
   ModalBody,
@@ -27,7 +28,9 @@ class Media extends React.Component {
       isScrolling: false,
       open: false,
       currentRecording: '',
+      search: '',
     };
+    this.handleSearch = this.handleSearch.bind(this);
   }
 
   componentDidMount() {
@@ -38,6 +41,12 @@ class Media extends React.Component {
 
   componentWillUnmount() {
     document.removeEventListener('scroll', this.trackScrolling);
+  }
+
+  handleSearch(event) {
+    this.setState({
+      search: event.target.value,
+    });
   }
 
   handleClose() {
@@ -85,7 +94,7 @@ class Media extends React.Component {
 
   render() {
     const { events, eventsLoaded, t } = this.props;
-    const { isScrolling, open, currentRecording } = this.state;
+    const { isScrolling, open, currentRecording, search } = this.state;
     return (
       <div id="media">
         <Breadcrumb
@@ -101,6 +110,14 @@ class Media extends React.Component {
             />
           </Link>
         </Breadcrumb>
+
+        <div className="search-bar" style={{ marginBottom: '20px' }}>
+          <Input
+            placeholder="Search recordings..."
+            value={search}
+            onChange={this.handleSearch}
+          />
+        </div>
 
         <div className="stats grid-container --four-columns">
           {events.map((event) => (
