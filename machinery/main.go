@@ -170,6 +170,7 @@ func main() {
 
 			// Check the folder permissions, it might be that we do not have permissions to write
 			// recordings, update the configuration or save snapshots.
+			utils.CreateDataDirectories(configDirectory)
 			utils.CheckDataDirectoryPermissions(configDirectory)
 
 			// Set timezone
