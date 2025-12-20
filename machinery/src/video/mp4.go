@@ -72,6 +72,7 @@ func NewMP4(fileName string, spsNALUs [][]byte, ppsNALUs [][]byte, vpsNALUs [][]
 	// Create a writer
 	ofd, err := os.Create(fileName)
 	if err != nil {
+		log.Log.Error("mp4.NewMP4(): error creating file: " + err.Error())
 	}
 
 	// Create a buffered writer

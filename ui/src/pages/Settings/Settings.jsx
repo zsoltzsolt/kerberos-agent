@@ -2548,7 +2548,7 @@ class Settings extends React.Component {
                           config.kstorage ? config.kstorage.max_retries : ''
                         }
                         onChange={(value) =>
-                          this.onUpdateField(
+                          this.onUpdateNumberField(
                             'kstorage',
                             'max_retries',
                             value,
@@ -2565,7 +2565,7 @@ class Settings extends React.Component {
                         )}
                         value={config.kstorage ? config.kstorage.timeout : ''}
                         onChange={(value) =>
-                          this.onUpdateField(
+                          this.onUpdateNumberField(
                             'kstorage',
                             'timeout',
                             value,

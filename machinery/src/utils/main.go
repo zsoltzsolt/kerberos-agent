@@ -144,6 +144,42 @@ func CheckDataDirectoryPermissions(configDirectory string) error {
 	return nil
 }
 
+func CreateDataDirectories(configDirectory string) error {
+	recordingsDirectory := configDirectory + "/data/recordings"
+	configurationDirectory := configDirectory + "/data/config"
+	snapshotsDirectory := configDirectory + "/data/snapshots"
+	cloudDirectory := configDirectory + "/data/cloud"
+
+	err := CreateDirectory(recordingsDirectory)
+	if err == nil {
+		err = CreateDirectory(configurationDirectory)
+		if err == nil {
+			err = CreateDirectory(snapshotsDirectory)
+			if err == nil {
+				err = CreateDirectory(cloudDirectory)
+			}
+		}
+	}
+
+	if err != nil {
+		log.Log.Error("Creating data directories: " + err.Error())
+		return err
+	}
+
+	log.Log.Info("Creating data directories: OK")
+	return nil
+}
+
+func CreateDirectory(directory string) error {
+	if _, err := os.Stat(directory); os.IsNotExist(err) {
+		err := os.MkdirAll(directory, 0755)
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func CheckDirectoryPermissions(directory string) error {
 	// Check if the directory exists
 	if _, err := os.Stat(directory); os.IsNotExist(err) {
