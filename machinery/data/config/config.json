@@ -13,7 +13,7 @@
 		"name": "",
 		"ipcamera": {
 			"rtsp": "rtsp://192.168.1.130:8559/live2",
-			"width": 1920,
+			"width": 1440,
 			"height": 1080,
 			"fps": "",
 			"sub_rtsp": "",
@@ -26,7 +26,7 @@
 			"onvif_username": "",
 			"onvif_password": "",
 			"sps_nalus": [
-				"Z2QAKKy0A8ARPy4C1AQEBQAAAwABAAADADKPGDKg"
+				"Z2QAKKy0AtARPywgAAADACAAAAeR4wZU"
 			],
 			"pps_nalus": [
 				"aO8Pyw=="
@@ -46,16 +46,16 @@
 		"motion": "true",
 		"liveview": "true",
 		"liveview_chunking": "false",
-		"continuous": "true",
-		"postrecording": 20,
-		"prerecording": 10,
-		"maxlengthrecording": 5,
+		"continuous": "false",
+		"postrecording": 7,
+		"prerecording": 3,
+		"maxlengthrecording": 10,
 		"transcodingwebrtc": "",
 		"transcodingresolution": 0,
 		"forwardwebrtc": "",
 		"fragmented": "false",
 		"fragmentedduration": 8,
-		"pixelChangeThreshold": 150
+		"pixelChangeThreshold": 150000000
 	},
 	"timetable": [
 		{

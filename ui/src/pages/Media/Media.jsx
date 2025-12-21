@@ -15,9 +15,9 @@ import { Link, withRouter } from 'react-router-dom';
 import { connect } from 'react-redux';
 import { getEvents } from '../../actions/agent';
 import config from '../../config';
+import doSearch from '../../api/search';
 import './Media.scss';
 
-// eslint-disable-next-line react/prefer-stateless-function
 class Media extends React.Component {
   constructor() {
     super();
@@ -29,8 +29,11 @@ class Media extends React.Component {
       open: false,
       currentRecording: '',
       search: '',
+      searchResults: [],
+      isSearching: false,
     };
     this.handleSearch = this.handleSearch.bind(this);
+    this.handleKeyPress = this.handleKeyPress.bind(this);
   }
 
   componentDidMount() {
@@ -47,6 +50,32 @@ class Media extends React.Component {
     this.setState({
       search: event.target.value,
     });
+  }
+
+  handleKeyPress(event) {
+    if (event.key === 'Enter') {
+      const { search } = this.state;
+      if (search) {
+        this.setState({ isSearching: true });
+        doSearch(
+          search,
+          10,
+          (data) => {
+            this.setState({
+              searchResults: data.results,
+              isSearching: false,
+            });
+          },
+          () => {
+            this.setState({
+              isSearching: false,
+            });
+          }
+        );
+      } else {
+        this.setState({ searchResults: [] });
+      }
+    }
   }
 
   handleClose() {
@@ -94,7 +123,8 @@ class Media extends React.Component {
 
   render() {
     const { events, eventsLoaded, t } = this.props;
-    const { isScrolling, open, currentRecording, search } = this.state;
+    const { isScrolling, open, currentRecording, search, searchResults } =
+      this.state;
     return (
       <div id="media">
         <Breadcrumb
@@ -116,29 +146,68 @@ class Media extends React.Component {
             placeholder="Search recordings..."
             value={search}
             onChange={this.handleSearch}
+            onKeyPress={this.handleKeyPress}
           />
         </div>
 
         <div className="stats grid-container --four-columns">
-          {events.map((event) => (
-            <div
-              key={event.key}
-              onClick={() => this.openModal(`${config.URL}/file/${event.key}`)}
-            >
-              <VideoCard
-                isMediaWall
-                videoSrc={`${config.URL}/file/${event.key}`}
-                hours={event.time}
-                month={event.short_day}
-                videoStatus=""
-                duration=""
-                headerStatus=""
-                headerStatusTitle=""
-                handleClickHD={() => true}
-                handleClickSD={() => true}
-              />
-            </div>
-          ))}
+          {searchResults.length > 0 && search
+            ? searchResults.map((result) => {
+              const filename = result.path.split('/').pop();
+              let dateDisplay = '';
+              let timeDisplay = '';
+              try {
+                const timestamp = parseInt(filename.split('_')[0], 10);
+                const date = new Date(timestamp * 1000);
+                dateDisplay = date.toLocaleDateString();
+                timeDisplay = date.toLocaleTimeString();
+              } catch (e) {
+                // ignore
+              }
+
+              return (
+                <div
+                  key={result.id} // content of id from api
+                  onClick={() =>
+                    this.openModal(`${config.URL}/file/${filename}`)
+                  }
+                >
+                  <VideoCard
+                    isMediaWall
+                    videoSrc={`${config.URL}/file/${filename}`}
+                    hours={timeDisplay}
+                    month={dateDisplay}
+                    videoStatus=""
+                    duration=""
+                    headerStatus=""
+                    headerStatusTitle=""
+                    handleClickHD={() => true}
+                    handleClickSD={() => true}
+                  />
+                </div>
+              );
+            })
+            : events.map((event) => (
+              <div
+                key={event.key}
+                onClick={() =>
+                  this.openModal(`${config.URL}/file/${event.key}`)
+                }
+              >
+                <VideoCard
+                  isMediaWall
+                  videoSrc={`${config.URL}/file/${event.key}`}
+                  hours={event.time}
+                  month={event.short_day}
+                  videoStatus=""
+                  duration=""
+                  headerStatus=""
+                  headerStatusTitle=""
+                  handleClickHD={() => true}
+                  handleClickSD={() => true}
+                />
+              </div>
+            ))}
         </div>
         {open && (
           <Modal>
