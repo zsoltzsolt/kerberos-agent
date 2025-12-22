@@ -31,9 +31,15 @@ class Media extends React.Component {
       search: '',
       searchResults: [],
       isSearching: false,
+      selectedFile: null,
+      selectedFilePreview: null,
     };
     this.handleSearch = this.handleSearch.bind(this);
     this.handleKeyPress = this.handleKeyPress.bind(this);
+    this.handleSearch = this.handleSearch.bind(this);
+    this.handleKeyPress = this.handleKeyPress.bind(this);
+    this.handleFileChange = this.handleFileChange.bind(this);
+    this.removeFile = this.removeFile.bind(this);
   }
 
   componentDidMount() {
@@ -50,6 +56,30 @@ class Media extends React.Component {
     this.setState({
       search: event.target.value,
     });
+  }
+
+  handleFileChange(event) {
+    const file = event.target.files[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        this.setState({
+          selectedFile: file,
+          selectedFilePreview: reader.result,
+        });
+      };
+      reader.readAsDataURL(file);
+    }
+  }
+
+  removeFile() {
+    this.setState({
+      selectedFile: null,
+      selectedFilePreview: null,
+    });
+    if (this.fileInput) {
+      this.fileInput.value = '';
+    }
   }
 
   handleKeyPress(event) {
@@ -141,14 +171,69 @@ class Media extends React.Component {
           </Link>
         </Breadcrumb>
 
-        <div className="search-bar" style={{ marginBottom: '20px' }}>
-          <Input
-            placeholder="Search recordings..."
-            value={search}
-            onChange={this.handleSearch}
-            onKeyPress={this.handleKeyPress}
+        <div className="search-bar" style={{ marginBottom: '20px', display: 'flex', alignItems: 'center' }}>
+          <div style={{ flex: 1, marginRight: '10px' }}>
+            <Input
+              placeholder="Search recordings..."
+              value={search}
+              onChange={this.handleSearch}
+              onKeyPress={this.handleKeyPress}
+            />
+          </div>
+          <input
+            type="file"
+            accept="image/*"
+            style={{ display: 'none' }}
+            ref={(fileInput) => {
+              this.fileInput = fileInput;
+            }}
+            onChange={this.handleFileChange}
+          />
+
+          <Button
+            label={this.state.selectedFile ? "Change Image" : t('Upload Image')}
+            icon="upload"
+            type="default"
+            onClick={() => this.fileInput.click()}
+            style={{ height: '50px', fontSize: '16px', padding: '0 30px' }}
           />
         </div>
+
+        {this.state.selectedFilePreview && (
+          <div className="image-preview-container" style={{ marginBottom: '20px', display: 'flex' }}>
+            <div className="image-preview" style={{ position: 'relative', height: '150px', width: '266px' }}>
+              <img
+                src={this.state.selectedFilePreview}
+                alt="Preview"
+                style={{ height: '100%', width: '100%', borderRadius: '4px', objectFit: 'cover', border: '1px solid #ccc' }}
+              />
+              <div
+                className="remove-image"
+                onClick={this.removeFile}
+                style={{
+                  position: 'absolute',
+                  top: '-10px',
+                  right: '-10px',
+                  background: 'white',
+                  color: '#333',
+                  borderRadius: '50%',
+                  width: '24px',
+                  height: '24px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  fontSize: '16px',
+                  fontWeight: 'bold',
+                  boxShadow: '0 2px 4px rgba(0,0,0,0.2)',
+                  border: '1px solid #ddd'
+                }}
+              >
+                &times;
+              </div>
+            </div>
+          </div>
+        )}
 
         <div className="stats grid-container --four-columns">
           {searchResults.length > 0 && search
