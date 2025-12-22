@@ -40,14 +40,11 @@ import {
 
 // eslint-disable-next-line react/prefer-stateless-function
 class Settings extends React.Component {
-  KERBEROS_VAULT = 'kstorage'; // @TODO needs to change
-
-  KERBEROS_HUB = 's3'; // @TODO needs to change
-
-  DROPBOX = 'dropbox';
-
   constructor() {
     super();
+    this.KERBEROS_VAULT = 'kstorage'; // @TODO needs to change
+    this.KERBEROS_HUB = 's3'; // @TODO needs to change
+    this.DROPBOX = 'dropbox';
     this.state = {
       search: '',
       config: {},

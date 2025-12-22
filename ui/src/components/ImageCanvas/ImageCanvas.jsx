@@ -82,7 +82,7 @@ class ImageCanvas extends React.Component {
     });
   }
 
-  loadData = (image) => {
+  loadData(image) {
     const w = image.width;
     const h = image.height;
 
@@ -148,28 +148,28 @@ class ImageCanvas extends React.Component {
         onDeleteRegion(device, id, normalized);
       };
     });
-  };
+  }
 
   // eslint-disable-next-line class-methods-use-this
-  loadImage = (path, onready) => {
+  loadImage(path, onready) {
     const image = new Image();
     image.src = path;
     image.addEventListener('load', (e) => {
       onready(e.target);
     });
-  };
+  }
 
   // eslint-disable-next-line class-methods-use-this
-  generateRandomTagsDescriptor = (id) => {
+  generateRandomTagsDescriptor(id) {
     const { Color } = CanvasTools.Core.Colors;
     const primaryTags = [new CanvasTools.Core.Tag(id, new Color('#943734'))];
     const primaryTag = primaryTags[0];
     const tags = new CanvasTools.Core.TagsDescriptor([primaryTag]);
     return tags;
-  };
+  }
 
   // eslint-disable-next-line class-methods-use-this
-  tranformPolygon = (points) => {
+  tranformPolygon(points) {
     if (!points || points.length === 0) return null;
 
     let x = -1;
@@ -216,7 +216,7 @@ class ImageCanvas extends React.Component {
       RegionDataType.Polygon
     );
     return region;
-  };
+  }
 
   render() {
     return (

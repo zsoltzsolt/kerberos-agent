@@ -16,6 +16,7 @@ import { connect } from 'react-redux';
 import { getEvents } from '../../actions/agent';
 import config from '../../config';
 import doSearch from '../../api/search';
+import doImageSearch from '../../api/searchImage';
 import './Media.scss';
 
 class Media extends React.Component {
@@ -40,6 +41,7 @@ class Media extends React.Component {
     this.handleKeyPress = this.handleKeyPress.bind(this);
     this.handleFileChange = this.handleFileChange.bind(this);
     this.removeFile = this.removeFile.bind(this);
+    this.trackScrolling = this.trackScrolling.bind(this);
   }
 
   componentDidMount() {
@@ -66,19 +68,27 @@ class Media extends React.Component {
         this.setState({
           selectedFile: file,
           selectedFilePreview: reader.result,
+          isSearching: true,
         });
+
+        doImageSearch(
+          file,
+          10,
+          (data) => {
+            this.setState({
+              searchResults: data.results,
+              isSearching: false,
+              search: file.name,
+            });
+          },
+          () => {
+            this.setState({
+              isSearching: false,
+            });
+          }
+        );
       };
       reader.readAsDataURL(file);
-    }
-  }
-
-  removeFile() {
-    this.setState({
-      selectedFile: null,
-      selectedFilePreview: null,
-    });
-    if (this.fileInput) {
-      this.fileInput.value = '';
     }
   }
 
@@ -115,7 +125,7 @@ class Media extends React.Component {
     });
   }
 
-  trackScrolling = () => {
+  trackScrolling() {
     const { events, dispatchGetEvents } = this.props;
     const { isScrolling } = this.state;
     const wrappedElement = document.getElementById('loader');
@@ -138,7 +148,19 @@ class Media extends React.Component {
         });
       }
     }
-  };
+  }
+
+  removeFile() {
+    this.setState({
+      selectedFile: null,
+      selectedFilePreview: null,
+      searchResults: [],
+      search: '',
+    });
+    if (this.fileInput) {
+      this.fileInput.value = '';
+    }
+  }
 
   isBottom(el) {
     return el.getBoundingClientRect().bottom + 50 <= window.innerHeight;
@@ -153,8 +175,15 @@ class Media extends React.Component {
 
   render() {
     const { events, eventsLoaded, t } = this.props;
-    const { isScrolling, open, currentRecording, search, searchResults } =
-      this.state;
+    const {
+      isScrolling,
+      open,
+      currentRecording,
+      search,
+      searchResults,
+      selectedFile,
+      selectedFilePreview,
+    } = this.state;
     return (
       <div id="media">
         <Breadcrumb
@@ -171,7 +200,14 @@ class Media extends React.Component {
           </Link>
         </Breadcrumb>
 
-        <div className="search-bar" style={{ marginBottom: '20px', display: 'flex', alignItems: 'center' }}>
+        <div
+          className="search-bar"
+          style={{
+            marginBottom: '20px',
+            display: 'flex',
+            alignItems: 'center',
+          }}
+        >
           <div style={{ flex: 1, marginRight: '10px' }}>
             <Input
               placeholder="Search recordings..."
@@ -191,7 +227,7 @@ class Media extends React.Component {
           />
 
           <Button
-            label={this.state.selectedFile ? "Change Image" : t('Upload Image')}
+            label={selectedFile ? 'Change Image' : t('Upload Image')}
             icon="upload"
             type="default"
             onClick={() => this.fileInput.click()}
@@ -199,17 +235,36 @@ class Media extends React.Component {
           />
         </div>
 
-        {this.state.selectedFilePreview && (
-          <div className="image-preview-container" style={{ marginBottom: '20px', display: 'flex' }}>
-            <div className="image-preview" style={{ position: 'relative', height: '150px', width: '266px' }}>
+        {selectedFilePreview && (
+          <div
+            className="image-preview-container"
+            style={{ marginBottom: '20px', display: 'flex' }}
+          >
+            <div
+              className="image-preview"
+              style={{
+                position: 'relative',
+                height: '150px',
+                width: '266px',
+              }}
+            >
               <img
-                src={this.state.selectedFilePreview}
+                src={selectedFilePreview}
                 alt="Preview"
-                style={{ height: '100%', width: '100%', borderRadius: '4px', objectFit: 'cover', border: '1px solid #ccc' }}
+                style={{
+                  height: '100%',
+                  width: '100%',
+                  borderRadius: '4px',
+                  objectFit: 'cover',
+                  border: '1px solid #ccc',
+                }}
               />
               <div
                 className="remove-image"
                 onClick={this.removeFile}
+                role="button"
+                tabIndex={0}
+                onKeyDown={() => {}}
                 style={{
                   position: 'absolute',
                   top: '-10px',
@@ -226,7 +281,7 @@ class Media extends React.Component {
                   fontSize: '16px',
                   fontWeight: 'bold',
                   boxShadow: '0 2px 4px rgba(0,0,0,0.2)',
-                  border: '1px solid #ddd'
+                  border: '1px solid #ddd',
                 }}
               >
                 &times;
@@ -238,30 +293,52 @@ class Media extends React.Component {
         <div className="stats grid-container --four-columns">
           {searchResults.length > 0 && search
             ? searchResults.map((result) => {
-              const filename = result.path.split('/').pop();
-              let dateDisplay = '';
-              let timeDisplay = '';
-              try {
-                const timestamp = parseInt(filename.split('_')[0], 10);
-                const date = new Date(timestamp * 1000);
-                dateDisplay = date.toLocaleDateString();
-                timeDisplay = date.toLocaleTimeString();
-              } catch (e) {
-                // ignore
-              }
+                const filename = result.path.split('/').pop();
+                let dateDisplay = '';
+                let timeDisplay = '';
+                try {
+                  const timestamp = parseInt(filename.split('_')[0], 10);
+                  const date = new Date(timestamp * 1000);
+                  dateDisplay = date.toLocaleDateString();
+                  timeDisplay = date.toLocaleTimeString();
+                } catch (e) {
+                  // ignore
+                }
 
-              return (
+                return (
+                  <div
+                    key={result.id} // content of id from api
+                    onClick={() =>
+                      this.openModal(`${config.URL}/file/${filename}`)
+                    }
+                  >
+                    <VideoCard
+                      isMediaWall
+                      videoSrc={`${config.URL}/file/${filename}`}
+                      hours={timeDisplay}
+                      month={dateDisplay}
+                      videoStatus=""
+                      duration=""
+                      headerStatus=""
+                      headerStatusTitle=""
+                      handleClickHD={() => true}
+                      handleClickSD={() => true}
+                    />
+                  </div>
+                );
+              })
+            : events.map((event) => (
                 <div
-                  key={result.id} // content of id from api
+                  key={event.key}
                   onClick={() =>
-                    this.openModal(`${config.URL}/file/${filename}`)
+                    this.openModal(`${config.URL}/file/${event.key}`)
                   }
                 >
                   <VideoCard
                     isMediaWall
-                    videoSrc={`${config.URL}/file/${filename}`}
-                    hours={timeDisplay}
-                    month={dateDisplay}
+                    videoSrc={`${config.URL}/file/${event.key}`}
+                    hours={event.time}
+                    month={event.short_day}
                     videoStatus=""
                     duration=""
                     headerStatus=""
@@ -270,29 +347,7 @@ class Media extends React.Component {
                     handleClickSD={() => true}
                   />
                 </div>
-              );
-            })
-            : events.map((event) => (
-              <div
-                key={event.key}
-                onClick={() =>
-                  this.openModal(`${config.URL}/file/${event.key}`)
-                }
-              >
-                <VideoCard
-                  isMediaWall
-                  videoSrc={`${config.URL}/file/${event.key}`}
-                  hours={event.time}
-                  month={event.short_day}
-                  videoStatus=""
-                  duration=""
-                  headerStatus=""
-                  headerStatusTitle=""
-                  handleClickHD={() => true}
-                  handleClickSD={() => true}
-                />
-              </div>
-            ))}
+              ))}
         </div>
         {open && (
           <Modal>
