@@ -296,6 +296,13 @@ class Media extends React.Component {
                 const filename = result.path.split('/').pop();
                 let dateDisplay = '';
                 let timeDisplay = '';
+                const similarityValue =
+                  typeof result.similarity_percent === 'number'
+                    ? result.similarity_percent
+                    : parseFloat(result.similarity_percent);
+                const similarityLabel = Number.isFinite(similarityValue)
+                  ? `${similarityValue.toFixed(2)}%`
+                  : '';
                 try {
                   const timestamp = parseInt(filename.split('_')[0], 10);
                   const date = new Date(timestamp * 1000);
@@ -306,24 +313,31 @@ class Media extends React.Component {
                 }
 
                 return (
-                  <div
-                    key={result.id} // content of id from api
-                    onClick={() =>
-                      this.openModal(`${config.URL}/file/${filename}`)
-                    }
-                  >
-                    <VideoCard
-                      isMediaWall
-                      videoSrc={`${config.URL}/file/${filename}`}
-                      hours={timeDisplay}
-                      month={dateDisplay}
-                      videoStatus=""
-                      duration=""
-                      headerStatus=""
-                      headerStatusTitle=""
-                      handleClickHD={() => true}
-                      handleClickSD={() => true}
-                    />
+                  <div key={result.id} className="search-result-card">
+                    <div
+                      className="search-result-card__media"
+                      onClick={() =>
+                        this.openModal(`${config.URL}/file/${filename}`)
+                      }
+                    >
+                      <VideoCard
+                        isMediaWall
+                        videoSrc={`${config.URL}/file/${filename}`}
+                        hours={timeDisplay}
+                        month={dateDisplay}
+                        videoStatus=""
+                        duration=""
+                        headerStatus=""
+                        headerStatusTitle=""
+                        handleClickHD={() => true}
+                        handleClickSD={() => true}
+                      />
+                    </div>
+                    {similarityLabel && (
+                      <div className="search-result-card__meta">
+                        Similarity: {similarityLabel}
+                      </div>
+                    )}
                   </div>
                 );
               })
