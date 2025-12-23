@@ -122,18 +122,6 @@ class Dashboard extends React.Component {
     // during the last 5 seconds, otherwise we assume the camera is offline.
     const isCameraOnline = dashboard.cameraOnline;
 
-    // We check if a connection is made to Kerberos Hub, or if Offline mode
-    // has been turned on.
-    const isCloudOnline = dashboard.cloudOnline;
-    let cloudConnection = t('dashboard.not_connected');
-    if (dashboard.offlineMode === 'true') {
-      cloudConnection = t('dashboard.offline_mode');
-    } else {
-      cloudConnection = isCloudOnline
-        ? t('dashboard.connected')
-        : t('dashboard.not_connected');
-    }
-
     return (
       <div id="dashboard">
         <Breadcrumb
@@ -181,18 +169,6 @@ class Dashboard extends React.Component {
               }
               footer="Camera"
               icon={isCameraOnline ? 'circle-check-big' : 'circle-cross-big'}
-            />
-          </Link>
-          <Link to="/settings">
-            <Card
-              title="Kerberos Hub"
-              subtitle={cloudConnection}
-              footer="Cloud"
-              icon={
-                isCloudOnline && dashboard.offlineMode !== 'true'
-                  ? 'circle-check-big'
-                  : 'circle-cross-big'
-              }
             />
           </Link>
         </div>
