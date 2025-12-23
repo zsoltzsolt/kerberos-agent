@@ -90,8 +90,7 @@ class App extends React.Component {
 
   render() {
     const { t, connected } = this.props;
-    const { children, username, dashboard, dispatchLogout } = this.props;
-    const cloudOnline = this.getCurrentTimestamp() - dashboard.cloudOnline < 30;
+    const { children, username, dispatchLogout, dashboard } = this.props;
     return (
       <>
         {config.MODE !== 'release' && (
@@ -126,39 +125,6 @@ class App extends React.Component {
                   link="settings"
                 />
               </NavigationGroup>
-              <NavigationSection title={t('navigation.help_support')} />
-              <NavigationGroup>
-                <NavigationItem
-                  title={t('navigation.swagger')}
-                  icon="api"
-                  external
-                  link={`${config.URL}/swagger/index.html`}
-                />
-                <NavigationItem
-                  title={t('navigation.documentation')}
-                  icon="book"
-                  external
-                  link="https://doc.kerberos.io/agent/announcement"
-                />
-                <NavigationItem
-                  title="Kerberos Hub"
-                  icon="cloud"
-                  external
-                  link="https://app.kerberos.io"
-                />
-                <NavigationItem
-                  title={t('navigation.ui_library')}
-                  icon="paint"
-                  external
-                  link="https://ui.kerberos.io/"
-                />
-                <NavigationItem
-                  title="Github"
-                  icon="github-nav"
-                  external
-                  link="https://github.com/kerberos-io/agent"
-                />
-              </NavigationGroup>
               <NavigationSection title={t('navigation.layout')} />
               <NavigationGroup>
                 <LanguageSelect />
@@ -177,22 +143,6 @@ class App extends React.Component {
           </Sidebar>
           <Main>
             <Gradient />
-
-            {!cloudOnline && (
-              <a
-                href="https://app.kerberos.io"
-                target="_blank"
-                rel="noreferrer"
-              >
-                <div className="cloud-not-installed">
-                  <div>
-                    <Icon label="cloud" />
-                    Activate Kerberos Hub, and make your cameras and recordings
-                    available through a secured cloud!
-                  </div>
-                </div>
-              </a>
-            )}
 
             {dashboard.offlineMode === 'true' && (
               <Link to="/settings">
