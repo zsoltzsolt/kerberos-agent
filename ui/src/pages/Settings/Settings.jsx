@@ -21,9 +21,9 @@ import { Link, withRouter } from 'react-router-dom';
 import { connect } from 'react-redux';
 import { interval } from 'rxjs';
 import { send } from '@giantmachines/redux-websocket';
-import ImageCanvas from '../../components/ImageCanvas/ImageCanvas';
 import './Settings.scss';
 import timezones from './timezones';
+import getStrategies from '../../api/strategies';
 import {
   addRegion,
   updateRegion,
@@ -74,7 +74,12 @@ class Settings extends React.Component {
       loadingSecondary: false,
       loadingHub: false,
       loadingCamera: false,
+      semanticStrategies: [],
+      semanticSearchStrategy: 'top_k_mean',
+      semanticSearchTopK: 10,
     };
+    this.semanticSearchStrategyStorageKey = 'semantic_search_strategy';
+    this.semanticSearchTopKStorageKey = 'semantic_search_top_k';
     this.storageTypes = [
       {
         label: 'Kerberos Hub',
@@ -111,6 +116,14 @@ class Settings extends React.Component {
         'minio',
         'dropbox',
       ],
+      'semantic-search': [
+        'semantic search',
+        'search',
+        'strategy',
+        'strategies',
+        'top k',
+        'top-k',
+      ],
     };
     this.timezones = [];
     timezones.forEach((t) =>
@@ -139,6 +152,11 @@ class Settings extends React.Component {
     this.onUpdateRegion = this.onUpdateRegion.bind(this);
     this.onDeleteRegion = this.onDeleteRegion.bind(this);
     this.verifyONVIF = this.verifyONVIF.bind(this);
+    this.loadSemanticSearchSettings =
+      this.loadSemanticSearchSettings.bind(this);
+    this.handleSemanticStrategyChange =
+      this.handleSemanticStrategyChange.bind(this);
+    this.handleSemanticTopKChange = this.handleSemanticTopKChange.bind(this);
   }
 
   componentDidMount() {
@@ -152,6 +170,7 @@ class Settings extends React.Component {
       this.calculateTimetable(config.timetable);
     });
     this.initialiseLiveview();
+    this.loadSemanticSearchSettings();
   }
 
   componentWillUnmount() {
@@ -163,6 +182,72 @@ class Settings extends React.Component {
       message_type: 'stop-sd',
     };
     dispatchSend(message);
+  }
+
+  loadSemanticSearchSettings() {
+    const storedTopK = parseInt(
+      localStorage.getItem(this.semanticSearchTopKStorageKey),
+      10
+    );
+    const semanticSearchTopK =
+      !Number.isNaN(storedTopK) && storedTopK > 0 ? storedTopK : 10;
+    this.setState({ semanticSearchTopK });
+    localStorage.setItem(this.semanticSearchTopKStorageKey, semanticSearchTopK);
+
+    const storedStrategy = localStorage.getItem(
+      this.semanticSearchStrategyStorageKey
+    );
+    getStrategies(
+      (data) => {
+        const semanticStrategies = data?.strategies || [];
+        let semanticSearchStrategy = storedStrategy;
+        if (
+          !semanticSearchStrategy ||
+          !semanticStrategies.some(
+            (strategy) => strategy.name === semanticSearchStrategy
+          )
+        ) {
+          semanticSearchStrategy =
+            semanticStrategies[0]?.name || 'top_k_mean';
+        }
+        this.setState({
+          semanticStrategies,
+          semanticSearchStrategy,
+        });
+        if (semanticSearchStrategy) {
+          localStorage.setItem(
+            this.semanticSearchStrategyStorageKey,
+            semanticSearchStrategy
+          );
+        }
+      },
+      () => {
+        if (storedStrategy) {
+          this.setState({ semanticSearchStrategy: storedStrategy });
+        }
+      }
+    );
+  }
+
+  handleSemanticStrategyChange(value) {
+    const semanticSearchStrategy = value[0];
+    this.setState({ semanticSearchStrategy });
+    if (semanticSearchStrategy) {
+      localStorage.setItem(
+        this.semanticSearchStrategyStorageKey,
+        semanticSearchStrategy
+      );
+    }
+  }
+
+  handleSemanticTopKChange(event) {
+    const { value } = event.target;
+    const parsed = parseInt(value, 10);
+    const semanticSearchTopK = Number.isNaN(parsed)
+      ? 10
+      : Math.max(1, parsed);
+    this.setState({ semanticSearchTopK });
+    localStorage.setItem(this.semanticSearchTopKStorageKey, semanticSearchTopK);
   }
 
   onAddRegion(device, id, polygon) {
@@ -617,19 +702,21 @@ class Settings extends React.Component {
       loading,
       loadingSecondary,
       loadingHub,
+      semanticStrategies,
+      semanticSearchStrategy,
+      semanticSearchTopK,
     } = this.state;
 
-    const { config: c, t, images } = this.props;
+    const { config: c, t } = this.props;
     const { config } = c;
 
-    const snapshotBase64 = 'data:image/png;base64,';
     // Determine which section(s) to be shown, depending on the searching criteria.
     let showOverviewSection = false;
     let showRecordingSection = false;
     let showCameraSection = false;
     let showStreamingSection = false;
-    let showConditionsHubSection = false;
     let showPersistenceSection = false;
+    let showSemanticSearchSection = false;
 
     switch (selectedTab) {
       case 'all':
@@ -637,8 +724,8 @@ class Settings extends React.Component {
         showCameraSection = true;
         showRecordingSection = true;
         showStreamingSection = true;
-        showConditionsHubSection = true;
         showPersistenceSection = true;
+        showSemanticSearchSection = true;
         break;
       case 'overview':
         showOverviewSection = true;
@@ -652,11 +739,11 @@ class Settings extends React.Component {
       case 'streaming':
         showStreamingSection = true;
         break;
-      case 'conditions':
-        showConditionsHubSection = true;
-        break;
       case 'persistence':
         showPersistenceSection = true;
+        break;
+      case 'semantic-search':
+        showSemanticSearchSection = true;
         break;
       default:
     }
@@ -687,11 +774,11 @@ class Settings extends React.Component {
             case 'streaming':
               showStreamingSection = match;
               break;
-            case 'conditions':
-              showConditionsHubSection = match;
-              break;
             case 'persistence':
               showPersistenceSection = match;
+              break;
+            case 'semantic-search':
+              showSemanticSearchSection = match;
               break;
             default:
           }
@@ -753,13 +840,6 @@ class Settings extends React.Component {
                 icon={<Icon label="livestream" />}
               />
             )}
-            <Tab
-              label={t('settings.submenu.conditions')}
-              value="conditions"
-              active={selectedTab === 'conditions'}
-              onClick={() => this.changeTab('conditions')}
-              icon={<Icon label="activity" />}
-            />
             {config.offline !== 'true' && (
               <Tab
                 label={t('settings.submenu.persistence')}
@@ -769,6 +849,15 @@ class Settings extends React.Component {
                 icon={<Icon label="cloud" />}
               />
             )}
+            <Tab
+              label={
+                <span className="tab-label--semantic">Semantic Search</span>
+              }
+              value="semantic-search"
+              active={selectedTab === 'semantic-search'}
+              onClick={() => this.changeTab('semantic-search')}
+              icon={<Icon label="search" />}
+            />
           </Tabs>
         </ControlBar>
 
@@ -958,6 +1047,42 @@ class Settings extends React.Component {
                     onClick={this.saveConfig}
                   />
                 </BlockFooter>
+              </Block>
+            )}
+
+            {showSemanticSearchSection && (
+              <Block>
+                <BlockHeader>
+                  <h4>Semantic Search</h4>
+                </BlockHeader>
+                <BlockBody>
+                  <p>
+                    Set the default search strategy and result size for semantic
+                    search in Media.
+                  </p>
+                  <Dropdown
+                    isRadio
+                    icon="activity"
+                    label="Search strategy"
+                    placeholder="Select a strategy"
+                    items={semanticStrategies.map((strategy) => ({
+                      label: strategy.description || strategy.name,
+                      value: strategy.name,
+                    }))}
+                    selected={
+                      semanticSearchStrategy ? [semanticSearchStrategy] : []
+                    }
+                    onChange={this.handleSemanticStrategyChange}
+                  />
+                  <Input
+                    noPadding
+                    type="number"
+                    label="Top K results"
+                    placeholder="10"
+                    value={semanticSearchTopK}
+                    onChange={this.handleSemanticTopKChange}
+                  />
+                </BlockBody>
               </Block>
             )}
 
@@ -1391,35 +1516,6 @@ class Settings extends React.Component {
               </Block>
             )}
 
-            {/* Conditions block */}
-            {showConditionsHubSection && (
-              <Block>
-                <BlockHeader>
-                  <h4>{t('settings.conditions.regionofinterest')}</h4>
-                </BlockHeader>
-                <BlockBody>
-                  <p>{t('settings.conditions.description_regionofinterest')}</p>
-                  {config.region && images && images.length > 0 && (
-                    <ImageCanvas
-                      image={snapshotBase64 + images[0]}
-                      polygons={config.region.polygon}
-                      rendered={false}
-                      onAddRegion={this.onAddRegion}
-                      onUpdateRegion={this.onUpdateRegion}
-                      onDeleteRegion={this.onDeleteRegion}
-                    />
-                  )}
-                </BlockBody>
-                <BlockFooter>
-                  <Button
-                    label={t('buttons.save')}
-                    onClick={this.saveConfig}
-                    type="default"
-                    icon="pencil"
-                  />
-                </BlockFooter>
-              </Block>
-            )}
           </div>
 
           <div>
@@ -1835,529 +1931,6 @@ class Settings extends React.Component {
                   </BlockFooter>
                 </Block>
               </>
-            )}
-
-            {/* Conditions block */}
-            {showConditionsHubSection && (
-              <Block>
-                <BlockHeader>
-                  <h4>{t('settings.conditions.timeofinterest')}</h4>
-                </BlockHeader>
-                <BlockBody>
-                  <div className="grid-2">
-                    {this.timetable && this.timetable.length > 0 && (
-                      <div>
-                        <p>
-                          {t('settings.conditions.description_timeofinterest')}
-                        </p>
-
-                        <div className="toggle-wrapper">
-                          <Toggle
-                            on={config.time === 'true'}
-                            disabled={false}
-                            onClick={(event) =>
-                              this.onUpdateToggle('', 'time', event, config)
-                            }
-                          />
-                          <div>
-                            <span>
-                              {t('settings.conditions.timeofinterest_enabled')}
-                            </span>
-                            <p>
-                              {t(
-                                'settings.conditions.timeofinterest_description_enabled'
-                              )}
-                            </p>
-                          </div>
-                        </div>
-
-                        {config.time === 'true' && (
-                          <div>
-                            <span className="time-of-interest">
-                              {t('settings.conditions.sunday')}
-                            </span>
-                            <div className="grid-4">
-                              <Input
-                                noPadding
-                                placeholder="00:00"
-                                value={this.timetable[0].start1Full}
-                                onChange={(event) => {
-                                  this.onUpdateTimeline(
-                                    'timetable',
-                                    0,
-                                    'start1',
-                                    event,
-                                    config.timetable
-                                  );
-                                }}
-                              />
-                              <Input
-                                noPadding
-                                placeholder="12:00"
-                                value={this.timetable[0].end1Full}
-                                onChange={(event) => {
-                                  this.onUpdateTimeline(
-                                    'timetable',
-                                    0,
-                                    'end1',
-                                    event,
-                                    config.timetable
-                                  );
-                                }}
-                              />
-                              <Input
-                                noPadding
-                                placeholder="12:01"
-                                value={this.timetable[0].start2Full}
-                                onChange={(event) => {
-                                  this.onUpdateTimeline(
-                                    'timetable',
-                                    0,
-                                    'start2',
-                                    event,
-                                    config.timetable
-                                  );
-                                }}
-                              />
-                              <Input
-                                noPadding
-                                placeholder="23:59"
-                                value={this.timetable[0].end2Full}
-                                onChange={(event) => {
-                                  this.onUpdateTimeline(
-                                    'timetable',
-                                    0,
-                                    'end2',
-                                    event,
-                                    config.timetable
-                                  );
-                                }}
-                              />
-                            </div>
-
-                            <span className="time-of-interest">
-                              {t('settings.conditions.monday')}
-                            </span>
-                            <div className="grid-4">
-                              <Input
-                                noPadding
-                                placeholder="00:00"
-                                value={this.timetable[1].start1Full}
-                                onChange={(event) => {
-                                  this.onUpdateTimeline(
-                                    'timetable',
-                                    1,
-                                    'start1',
-                                    event,
-                                    config.timetable
-                                  );
-                                }}
-                              />
-                              <Input
-                                noPadding
-                                placeholder="12:00"
-                                value={this.timetable[1].end1Full}
-                                onChange={(event) => {
-                                  this.onUpdateTimeline(
-                                    'timetable',
-                                    1,
-                                    'end1',
-                                    event,
-                                    config.timetable
-                                  );
-                                }}
-                              />
-                              <Input
-                                noPadding
-                                placeholder="12:01"
-                                value={this.timetable[1].start2Full}
-                                onChange={(event) => {
-                                  this.onUpdateTimeline(
-                                    'timetable',
-                                    1,
-                                    'start2',
-                                    event,
-                                    config.timetable
-                                  );
-                                }}
-                              />
-                              <Input
-                                noPadding
-                                placeholder="23:59"
-                                value={this.timetable[1].end2Full}
-                                onChange={(event) => {
-                                  this.onUpdateTimeline(
-                                    'timetable',
-                                    1,
-                                    'end2',
-                                    event,
-                                    config.timetable
-                                  );
-                                }}
-                              />
-                            </div>
-
-                            <span className="time-of-interest">
-                              {t('settings.conditions.tuesday')}
-                            </span>
-                            <div className="grid-4">
-                              <Input
-                                noPadding
-                                placeholder="00:00"
-                                value={this.timetable[2].start1Full}
-                                onChange={(event) => {
-                                  this.onUpdateTimeline(
-                                    'timetable',
-                                    2,
-                                    'start1',
-                                    event,
-                                    config.timetable
-                                  );
-                                }}
-                              />
-                              <Input
-                                noPadding
-                                placeholder="12:00"
-                                value={this.timetable[2].end1Full}
-                                onChange={(event) => {
-                                  this.onUpdateTimeline(
-                                    'timetable',
-                                    2,
-                                    'end1',
-                                    event,
-                                    config.timetable
-                                  );
-                                }}
-                              />
-                              <Input
-                                noPadding
-                                placeholder="12:01"
-                                value={this.timetable[2].start2Full}
-                                onChange={(event) => {
-                                  this.onUpdateTimeline(
-                                    'timetable',
-                                    2,
-                                    'start2',
-                                    event,
-                                    config.timetable
-                                  );
-                                }}
-                              />
-                              <Input
-                                noPadding
-                                placeholder="23:59"
-                                value={this.timetable[2].end2Full}
-                                onChange={(event) => {
-                                  this.onUpdateTimeline(
-                                    'timetable',
-                                    2,
-                                    'end2',
-                                    event,
-                                    config.timetable
-                                  );
-                                }}
-                              />
-                            </div>
-
-                            <span className="time-of-interest">
-                              {t('settings.conditions.wednesday')}
-                            </span>
-                            <div className="grid-4">
-                              <Input
-                                noPadding
-                                placeholder="00:00"
-                                value={this.timetable[3].start1Full}
-                                onChange={(event) => {
-                                  this.onUpdateTimeline(
-                                    'timetable',
-                                    3,
-                                    'start1',
-                                    event,
-                                    config.timetable
-                                  );
-                                }}
-                              />
-                              <Input
-                                noPadding
-                                placeholder="12:00"
-                                value={this.timetable[3].end1Full}
-                                onChange={(event) => {
-                                  this.onUpdateTimeline(
-                                    'timetable',
-                                    3,
-                                    'end1',
-                                    event,
-                                    config.timetable
-                                  );
-                                }}
-                              />
-                              <Input
-                                noPadding
-                                placeholder="12:01"
-                                value={this.timetable[3].start2Full}
-                                onChange={(event) => {
-                                  this.onUpdateTimeline(
-                                    'timetable',
-                                    3,
-                                    'start2',
-                                    event,
-                                    config.timetable
-                                  );
-                                }}
-                              />
-                              <Input
-                                noPadding
-                                placeholder="23:59"
-                                value={this.timetable[3].end2Full}
-                                onChange={(event) => {
-                                  this.onUpdateTimeline(
-                                    'timetable',
-                                    3,
-                                    'end2',
-                                    event,
-                                    config.timetable
-                                  );
-                                }}
-                              />
-                            </div>
-
-                            <span className="time-of-interest">
-                              {t('settings.conditions.thursday')}
-                            </span>
-                            <div className="grid-4">
-                              <Input
-                                noPadding
-                                placeholder="00:00"
-                                value={this.timetable[4].start1Full}
-                                onChange={(event) => {
-                                  this.onUpdateTimeline(
-                                    'timetable',
-                                    4,
-                                    'start1',
-                                    event,
-                                    config.timetable
-                                  );
-                                }}
-                              />
-                              <Input
-                                noPadding
-                                placeholder="12:00"
-                                value={this.timetable[4].end1Full}
-                                onChange={(event) => {
-                                  this.onUpdateTimeline(
-                                    'timetable',
-                                    4,
-                                    'end1',
-                                    event,
-                                    config.timetable
-                                  );
-                                }}
-                              />
-                              <Input
-                                noPadding
-                                placeholder="12:01"
-                                value={this.timetable[4].start2Full}
-                                onChange={(event) => {
-                                  this.onUpdateTimeline(
-                                    'timetable',
-                                    4,
-                                    'start2',
-                                    event,
-                                    config.timetable
-                                  );
-                                }}
-                              />
-                              <Input
-                                noPadding
-                                placeholder="23:59"
-                                value={this.timetable[4].end2Full}
-                                onChange={(event) => {
-                                  this.onUpdateTimeline(
-                                    'timetable',
-                                    4,
-                                    'end2',
-                                    event,
-                                    config.timetable
-                                  );
-                                }}
-                              />
-                            </div>
-
-                            <span className="time-of-interest">
-                              {t('settings.conditions.friday')}
-                            </span>
-                            <div className="grid-4">
-                              <Input
-                                noPadding
-                                placeholder="00:00"
-                                value={this.timetable[5].start1Full}
-                                onChange={(event) => {
-                                  this.onUpdateTimeline(
-                                    'timetable',
-                                    5,
-                                    'start1',
-                                    event,
-                                    config.timetable
-                                  );
-                                }}
-                              />
-                              <Input
-                                noPadding
-                                placeholder="12:00"
-                                value={this.timetable[5].end1Full}
-                                onChange={(event) => {
-                                  this.onUpdateTimeline(
-                                    'timetable',
-                                    5,
-                                    'end1',
-                                    event,
-                                    config.timetable
-                                  );
-                                }}
-                              />
-                              <Input
-                                noPadding
-                                placeholder="12:01"
-                                value={this.timetable[5].start2Full}
-                                onChange={(event) => {
-                                  this.onUpdateTimeline(
-                                    'timetable',
-                                    5,
-                                    'start2',
-                                    event,
-                                    config.timetable
-                                  );
-                                }}
-                              />
-                              <Input
-                                noPadding
-                                placeholder="23:59"
-                                value={this.timetable[5].end2Full}
-                                onChange={(event) => {
-                                  this.onUpdateTimeline(
-                                    'timetable',
-                                    5,
-                                    'end2',
-                                    event,
-                                    config.timetable
-                                  );
-                                }}
-                              />
-                            </div>
-
-                            <span className="time-of-interest">
-                              {t('settings.conditions.saturday')}
-                            </span>
-                            <div className="grid-4">
-                              <Input
-                                noPadding
-                                placeholder="00:00"
-                                value={this.timetable[6].start1Full}
-                                onChange={(event) => {
-                                  this.onUpdateTimeline(
-                                    'timetable',
-                                    6,
-                                    'start1',
-                                    event,
-                                    config.timetable
-                                  );
-                                }}
-                              />
-                              <Input
-                                noPadding
-                                placeholder="12:00"
-                                value={this.timetable[6].end1Full}
-                                onChange={(event) => {
-                                  this.onUpdateTimeline(
-                                    'timetable',
-                                    6,
-                                    'end1',
-                                    event,
-                                    config.timetable
-                                  );
-                                }}
-                              />
-                              <Input
-                                noPadding
-                                placeholder="12:01"
-                                value={this.timetable[6].start2Full}
-                                onChange={(event) => {
-                                  this.onUpdateTimeline(
-                                    'timetable',
-                                    6,
-                                    'start2',
-                                    event,
-                                    config.timetable
-                                  );
-                                }}
-                              />
-                              <Input
-                                noPadding
-                                placeholder="23:59"
-                                value={this.timetable[6].end2Full}
-                                onChange={(event) => {
-                                  this.onUpdateTimeline(
-                                    'timetable',
-                                    6,
-                                    'end2',
-                                    event,
-                                    config.timetable
-                                  );
-                                }}
-                              />
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </BlockBody>
-
-                <BlockFooter>
-                  <Button
-                    label="Save"
-                    onClick={this.saveConfig}
-                    type="default"
-                    icon="pencil"
-                  />
-                </BlockFooter>
-              </Block>
-            )}
-
-            {/* Conditions block */}
-            {showConditionsHubSection && (
-              <Block>
-                <BlockHeader>
-                  <h4>{t('settings.conditions.externalcondition')}</h4>
-                </BlockHeader>
-                <BlockBody>
-                  <p>
-                    {t('settings.conditions.description_externalcondition')}
-                  </p>
-                  <Input
-                    noPadding
-                    label="Condition URI"
-                    value={config.condition_uri}
-                    placeholder={
-                      config.condition_uri
-                        ? config.condition_uri
-                        : 'The API for conditional recording (GET request).'
-                    }
-                    onChange={(value) =>
-                      this.onUpdateField('', 'condition_uri', value, config)
-                    }
-                  />
-                </BlockBody>
-
-                <BlockFooter>
-                  <Button
-                    label="Save"
-                    onClick={this.saveConfig}
-                    type="default"
-                    icon="pencil"
-                  />
-                </BlockFooter>
-              </Block>
             )}
 
             {/* Persistence block */}
