@@ -34,6 +34,8 @@ class Media extends React.Component {
       isSearching: false,
       selectedFile: null,
       selectedFilePreview: null,
+      selectedStrategy: 'top_k_mean',
+      topK: 10,
     };
     this.handleSearch = this.handleSearch.bind(this);
     this.handleKeyPress = this.handleKeyPress.bind(this);
@@ -48,6 +50,21 @@ class Media extends React.Component {
     const { dispatchGetEvents } = this.props;
     dispatchGetEvents(this.state);
     document.addEventListener('scroll', this.trackScrolling);
+    const storedStrategy = localStorage.getItem('semantic_search_strategy');
+    const storedTopK = parseInt(
+      localStorage.getItem('semantic_search_top_k'),
+      10
+    );
+    const nextState = {};
+    if (storedStrategy) {
+      nextState.selectedStrategy = storedStrategy;
+    }
+    if (!Number.isNaN(storedTopK) && storedTopK > 0) {
+      nextState.topK = storedTopK;
+    }
+    if (Object.keys(nextState).length > 0) {
+      this.setState(nextState);
+    }
   }
 
   componentWillUnmount() {
@@ -61,6 +78,7 @@ class Media extends React.Component {
   }
 
   handleFileChange(event) {
+    const { topK } = this.state;
     const file = event.target.files[0];
     if (file) {
       const reader = new FileReader();
@@ -73,7 +91,7 @@ class Media extends React.Component {
 
         doImageSearch(
           file,
-          10,
+          topK,
           (data) => {
             this.setState({
               searchResults: data.results,
@@ -94,12 +112,13 @@ class Media extends React.Component {
 
   handleKeyPress(event) {
     if (event.key === 'Enter') {
-      const { search } = this.state;
+      const { search, selectedStrategy, topK } = this.state;
       if (search) {
         this.setState({ isSearching: true });
         doSearch(
           search,
-          10,
+          topK,
+          selectedStrategy,
           (data) => {
             this.setState({
               searchResults: data.results,
@@ -206,9 +225,10 @@ class Media extends React.Component {
             marginBottom: '20px',
             display: 'flex',
             alignItems: 'center',
+            gap: '10px',
           }}
         >
-          <div style={{ flex: 1, marginRight: '10px' }}>
+          <div style={{ flex: 1 }}>
             <Input
               placeholder="Search recordings..."
               value={search}

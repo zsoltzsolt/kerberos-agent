@@ -42,6 +42,11 @@
         background: hsla(var(--oss-hsl), 0.1);
         color: var(--oss);
     }
+    .control-bar .tab .tab-label--semantic {
+        display: inline-block;
+        min-width: 150px;
+        white-space: nowrap;
+    }
 
     h3, hr {
         width: 100%;
