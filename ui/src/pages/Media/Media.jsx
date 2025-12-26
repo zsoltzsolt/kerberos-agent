@@ -10,6 +10,7 @@ import {
   ModalHeader,
   ModalBody,
   ModalFooter,
+  Dropdown,
 } from '@kerberos-io/ui';
 import { Link, withRouter } from 'react-router-dom';
 import { connect } from 'react-redux';
@@ -17,6 +18,7 @@ import { getEvents } from '../../actions/agent';
 import config from '../../config';
 import doSearch from '../../api/search';
 import doImageSearch from '../../api/searchImage';
+import doAudioSearch from '../../api/searchAudio';
 import './Media.scss';
 
 class Media extends React.Component {
@@ -36,11 +38,13 @@ class Media extends React.Component {
       selectedFilePreview: null,
       selectedStrategy: 'top_k_mean',
       topK: 10,
+      searchType: 'vision',
     };
     this.handleSearch = this.handleSearch.bind(this);
     this.handleKeyPress = this.handleKeyPress.bind(this);
     this.handleSearch = this.handleSearch.bind(this);
     this.handleKeyPress = this.handleKeyPress.bind(this);
+    this.handleSearchTypeChange = this.handleSearchTypeChange.bind(this);
     this.handleFileChange = this.handleFileChange.bind(this);
     this.removeFile = this.removeFile.bind(this);
     this.trackScrolling = this.trackScrolling.bind(this);
@@ -110,27 +114,33 @@ class Media extends React.Component {
     }
   }
 
+  handleSearchTypeChange(value) {
+    this.setState({
+      searchType: value[0],
+    });
+  }
+
   handleKeyPress(event) {
     if (event.key === 'Enter') {
-      const { search, selectedStrategy, topK } = this.state;
+      const { search, selectedStrategy, topK, searchType } = this.state;
       if (search) {
         this.setState({ isSearching: true });
-        doSearch(
-          search,
-          topK,
-          selectedStrategy,
-          (data) => {
-            this.setState({
-              searchResults: data.results,
-              isSearching: false,
-            });
-          },
-          () => {
-            this.setState({
-              isSearching: false,
-            });
-          }
-        );
+        const onSuccess = (data) => {
+          this.setState({
+            searchResults: data.results,
+            isSearching: false,
+          });
+        };
+        const onError = () => {
+          this.setState({
+            isSearching: false,
+          });
+        };
+        if (searchType === 'audio') {
+          doAudioSearch(search, topK, onSuccess, onError);
+        } else {
+          doSearch(search, topK, selectedStrategy, onSuccess, onError);
+        }
       } else {
         this.setState({ searchResults: [] });
       }
@@ -202,7 +212,12 @@ class Media extends React.Component {
       searchResults,
       selectedFile,
       selectedFilePreview,
+      searchType,
     } = this.state;
+    const searchTypes = [
+      { label: 'Video (vision)', value: 'vision' },
+      { label: 'Audio', value: 'audio' },
+    ];
     return (
       <div id="media">
         <Breadcrumb
@@ -234,6 +249,17 @@ class Media extends React.Component {
               value={search}
               onChange={this.handleSearch}
               onKeyPress={this.handleKeyPress}
+            />
+          </div>
+          <div style={{ minWidth: '220px' }}>
+            <Dropdown
+              isRadio
+              label="Search type"
+              items={searchTypes}
+              selected={[searchType]}
+              onChange={this.handleSearchTypeChange}
+              shorten
+              shortenType="end"
             />
           </div>
           <input
