@@ -42,6 +42,10 @@ func AddRoutes(r *gin.Engine, authMiddleware *jwt.GinJWTMiddleware, configDirect
 			components.GetLatestEvents(c, configDirectory, configuration, communication)
 		})
 
+		api.POST("/event", func(c *gin.Context) {
+			components.CreateEvent(c, configDirectory, configuration, communication)
+		})
+
 		api.GET("/days", func(c *gin.Context) {
 			components.GetDays(c, configDirectory, configuration, communication)
 		})

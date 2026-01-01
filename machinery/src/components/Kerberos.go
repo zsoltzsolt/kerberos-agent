@@ -786,3 +786,42 @@ func UpdateConfig(c *gin.Context, configDirectory string, configuration *models.
 		})
 	}
 }
+
+// CreateEvent godoc
+// @Router /api/event [post]
+// @ID create-event
+// @Tags general
+// @Param event body models.Media true "Event"
+// @Summary Create a generic event.
+// @Description Create a generic event.
+// @Success 200
+func CreateEvent(c *gin.Context, configDirectory string, configuration *models.Configuration, communication *models.Communication) {
+	var media models.Media
+	err := c.BindJSON(&media)
+	if err == nil {
+		// 1639400000_6-897576_motion_motion_motion_motion.mp4
+		// 1639400000_6-897576_generic_generic_generic_generic.json
+		timestamp := strconv.FormatInt(time.Now().Unix(), 10)
+		random := utils.RandStringBytesMaskImpr(6)
+		// We will create a json file with the description
+		fileName := timestamp + "_" + random + "_generic_generic_generic_generic.json"
+		recordingDirectory := configDirectory + "/data/recordings"
+		file, err := os.Create(recordingDirectory + "/" + fileName)
+		if err == nil {
+			defer file.Close()
+			jsonString := `{"description": "` + media.Description + `"}`
+			file.WriteString(jsonString)
+			c.JSON(200, gin.H{
+				"data": "Event created",
+			})
+		} else {
+			c.JSON(400, gin.H{
+				"data": "Something went wrong: " + err.Error(),
+			})
+		}
+	} else {
+		c.JSON(400, gin.H{
+			"data": "Something went wrong: " + err.Error(),
+		})
+	}
+}
