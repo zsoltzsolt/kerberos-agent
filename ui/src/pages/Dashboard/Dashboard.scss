@@ -18,6 +18,27 @@
         width: 100%;
     }
 
+    .events-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+    }
+
+    .events-toggle {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 14px;
+    }
+
+    .event-description-wrapper {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
     p.event-description {
         display: none;
         @media (min-width: 800px) {

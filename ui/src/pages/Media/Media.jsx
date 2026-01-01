@@ -20,6 +20,7 @@ import doSearch from '../../api/search';
 import doImageSearch from '../../api/searchImage';
 import doAudioSearch from '../../api/searchAudio';
 import './Media.scss';
+import { isDebugEvent } from '../../utils/events';
 
 class Media extends React.Component {
   constructor() {
@@ -218,6 +219,7 @@ class Media extends React.Component {
       { label: 'Video (vision)', value: 'vision' },
       { label: 'Audio', value: 'audio' },
     ];
+    const visibleEvents = events.filter((event) => !isDebugEvent(event));
     return (
       <div id="media">
         <Breadcrumb
@@ -241,6 +243,7 @@ class Media extends React.Component {
             display: 'flex',
             alignItems: 'center',
             gap: '10px',
+            flexWrap: 'wrap',
           }}
         >
           <div style={{ flex: 1 }}>
@@ -387,27 +390,30 @@ class Media extends React.Component {
                   </div>
                 );
               })
-            : events.map((event) => (
-                <div
-                  key={event.key}
-                  onClick={() =>
-                    this.openModal(`${config.URL}/file/${event.key}`)
-                  }
-                >
-                  <VideoCard
-                    isMediaWall
-                    videoSrc={`${config.URL}/file/${event.key}`}
-                    hours={event.time}
-                    month={event.short_day}
-                    videoStatus=""
-                    duration=""
-                    headerStatus=""
-                    headerStatusTitle=""
-                    handleClickHD={() => true}
-                    handleClickSD={() => true}
-                  />
-                </div>
-              ))}
+            : visibleEvents.map((event) => {
+                return (
+                  <div
+                    key={event.key}
+                    onClick={() =>
+                      this.openModal(`${config.URL}/file/${event.key}`)
+                    }
+                  >
+                    <VideoCard
+                      isMediaWall
+                      videoSrc={`${config.URL}/file/${event.key}`}
+                      hours={event.time}
+                      month={event.short_day}
+                      videoStatus=""
+                      duration=""
+                      headerStatus="success"
+                      headerStatusTitle={t('events.type_motion')}
+                      label={event.camera_name}
+                      handleClickHD={() => true}
+                      handleClickSD={() => true}
+                    />
+                  </div>
+                );
+              })}
         </div>
         {open && (
           <Modal>
