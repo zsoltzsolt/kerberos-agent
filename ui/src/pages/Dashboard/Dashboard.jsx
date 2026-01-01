@@ -224,13 +224,17 @@ class Dashboard extends React.Component {
                           <>
                             <p
                               className="pointer event-description"
-                              onClick={() =>
-                                this.openModal(
-                                  `${config.URL}/file/${event.key}`
-                                )
-                              }
+                              onClick={() => {
+                                if (!event.key.includes('json')) {
+                                  this.openModal(
+                                    `${config.URL}/file/${event.key}`
+                                  );
+                                }
+                              }}
                             >
-                              {t('dashboard.motion_detected')}
+                              {event.description
+                                ? event.description
+                                : t('dashboard.motion_detected')}
                             </p>
                           </>,
                           <>

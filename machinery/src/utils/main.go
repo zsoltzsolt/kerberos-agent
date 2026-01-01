@@ -247,15 +247,50 @@ func GetMediaFormatted(files []os.FileInfo, recordingDirectory string, configura
 				timeString := time.Format("15:04:05")
 				shortDay := time.Format("Jan _2")
 
+				// Check if we have a json file or mp4 file (or something else)
+				description := ""
+				if strings.Contains(fileName, "json") {
+					// Open the file and read the json
+					jsonFile, err := os.Open(recordingDirectory + "/" + fileName)
+					defer jsonFile.Close()
+					if err == nil {
+						byteValue, _ := ioutil.ReadAll(jsonFile)
+						// We will unmarshal into a map
+						// var result map[string]interface{}
+						//json.Unmarshal(byteValue, &result)
+						// We need to use a custom unmarshal here, because we want to be able to read
+						// the description from the json file.
+						// We can't use the json package because it is not imported in this file.
+						// We will just read the string and parse it manually.
+						// {"description": "something"}
+						jsonString := string(byteValue)
+						if strings.Contains(jsonString, "\"description\"") {
+							parts := strings.Split(jsonString, "\"description\"")
+							if len(parts) > 1 {
+								// : "something"}
+								parts2 := strings.Split(parts[1], ":")
+								if len(parts2) > 1 {
+									// "something"}
+									parts3 := strings.Split(parts2[1], "\"")
+									if len(parts3) > 1 {
+										description = parts3[1]
+									}
+								}
+							}
+						}
+					}
+				}
+
 				media := models.Media{
-					Key:        fileName,
-					Path:       recordingDirectory + "/" + fileName,
-					CameraName: configuration.Config.Name,
-					CameraKey:  configuration.Config.Key,
-					Day:        day,
-					ShortDay:   shortDay,
-					Time:       timeString,
-					Timestamp:  timestamp,
+					Key:         fileName,
+					Path:        recordingDirectory + "/" + fileName,
+					CameraName:  configuration.Config.Name,
+					CameraKey:   configuration.Config.Key,
+					Day:         day,
+					ShortDay:    shortDay,
+					Time:        timeString,
+					Timestamp:   timestamp,
+					Description: description,
 				}
 				filePaths = append(filePaths, media)
 				count = count + 1
