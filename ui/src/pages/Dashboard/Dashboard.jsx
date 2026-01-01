@@ -22,10 +22,17 @@ import {
   ModalHeader,
   ModalBody,
   ModalFooter,
+  Badge,
+  Toggle,
 } from '@kerberos-io/ui';
 import './Dashboard.scss';
 import ReactTooltip from 'react-tooltip';
 import config from '../../config';
+import {
+  isDebugEvent,
+  loadShowDebugEvents,
+  saveShowDebugEvents,
+} from '../../utils/events';
 
 // eslint-disable-next-line react/prefer-stateless-function
 class Dashboard extends React.Component {
@@ -36,8 +43,10 @@ class Dashboard extends React.Component {
       open: false,
       currentRecording: '',
       initialised: false,
+      showDebugEvents: loadShowDebugEvents(),
     };
     this.initialiseLiveview = this.initialiseLiveview.bind(this);
+    this.handleDebugEventsToggle = this.handleDebugEventsToggle.bind(this);
   }
 
   componentDidMount() {
@@ -79,6 +88,14 @@ class Dashboard extends React.Component {
     });
   }
 
+  handleDebugEventsToggle(event) {
+    const showDebugEvents = event.target.checked;
+    saveShowDebugEvents(showDebugEvents);
+    this.setState({
+      showDebugEvents,
+    });
+  }
+
   getCurrentTimestamp() {
     return Math.round(Date.now() / 1000);
   }
@@ -116,11 +133,15 @@ class Dashboard extends React.Component {
 
   render() {
     const { dashboard, t, images } = this.props;
-    const { liveviewLoaded, open, currentRecording } = this.state;
+    const { liveviewLoaded, open, currentRecording, showDebugEvents } =
+      this.state;
 
     // We check if the camera was getting a valid frame
     // during the last 5 seconds, otherwise we assume the camera is offline.
     const isCameraOnline = dashboard.cameraOnline;
+    const latestEvents = (dashboard.latestEvents || []).filter(
+      (event) => showDebugEvents || !isDebugEvent(event)
+    );
 
     return (
       <div id="dashboard">
@@ -175,10 +196,19 @@ class Dashboard extends React.Component {
         <hr />
         <div className="stats grid-container --two-columns">
           <div>
-            <h2>{t('dashboard.latest_events')}</h2>
+            <div className="events-header">
+              <h2>{t('dashboard.latest_events')}</h2>
+              <div className="events-toggle">
+                <Toggle
+                  on={showDebugEvents}
+                  disabled={false}
+                  onClick={this.handleDebugEventsToggle}
+                />
+                <span>{t('events.show_debug_events')}</span>
+              </div>
+            </div>
 
-            {(!dashboard.latestEvents ||
-              dashboard.latestEvents.length === 0) && (
+            {(!latestEvents || latestEvents.length === 0) && (
               <SetupBox
                 dashed
                 url="/settings"
@@ -189,7 +219,7 @@ class Dashboard extends React.Component {
               />
             )}
 
-            {dashboard.latestEvents && dashboard.latestEvents.length > 0 && (
+            {latestEvents && latestEvents.length > 0 && (
               <Table>
                 <TableHeader>
                   <TableRow
@@ -202,49 +232,71 @@ class Dashboard extends React.Component {
                   />
                 </TableHeader>
                 <TableBody>
-                  {dashboard.latestEvents &&
-                    dashboard.latestEvents.map((event) => (
-                      <TableRow
-                        key={event.timestamp}
-                        id="cells1"
-                        bodycells={[
-                          <>
-                            <div
-                              className="time"
-                              onClick={() =>
-                                this.openModal(
-                                  `${config.URL}/file/${event.key}`
-                                )
-                              }
-                            >
-                              <Ellipse status="success" />{' '}
-                              <p data-tip="10m and 5s ago">{event.time}</p>
-                            </div>
-                          </>,
-                          <>
-                            <p
-                              className="pointer event-description"
-                              onClick={() => {
-                                if (!event.key.includes('json')) {
+                  {latestEvents &&
+                    latestEvents.map((event) => {
+                      const debugEvent = isDebugEvent(event);
+                      const eventTypeLabel = debugEvent
+                        ? t('events.type_debug')
+                        : t('events.type_motion');
+                      const eventStatus = debugEvent ? 'warning' : 'success';
+                      let eventDescription = debugEvent
+                        ? t('events.debug_event')
+                        : t('dashboard.motion_detected');
+                      if (event.description) {
+                        eventDescription = event.description;
+                      }
+                      return (
+                        <TableRow
+                          key={event.timestamp}
+                          id="cells1"
+                          bodycells={[
+                            <>
+                              <div
+                                className="time"
+                                onClick={() =>
+                                  !debugEvent &&
                                   this.openModal(
                                     `${config.URL}/file/${event.key}`
-                                  );
+                                  )
                                 }
-                              }}
-                            >
-                              {event.description
-                                ? event.description
-                                : t('dashboard.motion_detected')}
-                            </p>
-                          </>,
-                          <>
-                            <span className="version">{event.camera_name}</span>
-                            &nbsp;
-                            <Icon label="cameras" />
-                          </>,
-                        ]}
-                      />
-                    ))}
+                              >
+                                <Ellipse status={eventStatus} />{' '}
+                                <p data-tip="10m and 5s ago">{event.time}</p>
+                              </div>
+                            </>,
+                            <>
+                              <div className="event-description-wrapper">
+                                <Badge
+                                  status={eventStatus}
+                                  title={eventTypeLabel}
+                                />
+                                <p
+                                  className={`event-description ${
+                                    debugEvent ? '' : 'pointer'
+                                  }`}
+                                  onClick={() => {
+                                    if (!debugEvent) {
+                                      this.openModal(
+                                        `${config.URL}/file/${event.key}`
+                                      );
+                                    }
+                                  }}
+                                >
+                                  {eventDescription}
+                                </p>
+                              </div>
+                            </>,
+                            <>
+                              <span className="version">
+                                {event.camera_name}
+                              </span>
+                              &nbsp;
+                              <Icon label="cameras" />
+                            </>,
+                          ]}
+                        />
+                      );
+                    })}
                 </TableBody>
                 {open && (
                   <Modal>

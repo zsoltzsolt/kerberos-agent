@@ -184,51 +184,6 @@ class Settings extends React.Component {
     dispatchSend(message);
   }
 
-  loadSemanticSearchSettings() {
-    const storedTopK = parseInt(
-      localStorage.getItem(this.semanticSearchTopKStorageKey),
-      10
-    );
-    const semanticSearchTopK =
-      !Number.isNaN(storedTopK) && storedTopK > 0 ? storedTopK : 10;
-    this.setState({ semanticSearchTopK });
-    localStorage.setItem(this.semanticSearchTopKStorageKey, semanticSearchTopK);
-
-    const storedStrategy = localStorage.getItem(
-      this.semanticSearchStrategyStorageKey
-    );
-    getStrategies(
-      (data) => {
-        const semanticStrategies = data?.strategies || [];
-        let semanticSearchStrategy = storedStrategy;
-        if (
-          !semanticSearchStrategy ||
-          !semanticStrategies.some(
-            (strategy) => strategy.name === semanticSearchStrategy
-          )
-        ) {
-          semanticSearchStrategy =
-            semanticStrategies[0]?.name || 'top_k_mean';
-        }
-        this.setState({
-          semanticStrategies,
-          semanticSearchStrategy,
-        });
-        if (semanticSearchStrategy) {
-          localStorage.setItem(
-            this.semanticSearchStrategyStorageKey,
-            semanticSearchStrategy
-          );
-        }
-      },
-      () => {
-        if (storedStrategy) {
-          this.setState({ semanticSearchStrategy: storedStrategy });
-        }
-      }
-    );
-  }
-
   handleSemanticStrategyChange(value) {
     const semanticSearchStrategy = value[0];
     this.setState({ semanticSearchStrategy });
@@ -243,9 +198,7 @@ class Settings extends React.Component {
   handleSemanticTopKChange(event) {
     const { value } = event.target;
     const parsed = parseInt(value, 10);
-    const semanticSearchTopK = Number.isNaN(parsed)
-      ? 10
-      : Math.max(1, parsed);
+    const semanticSearchTopK = Number.isNaN(parsed) ? 10 : Math.max(1, parsed);
     this.setState({ semanticSearchTopK });
     localStorage.setItem(this.semanticSearchTopKStorageKey, semanticSearchTopK);
   }
@@ -324,6 +277,50 @@ class Settings extends React.Component {
       },
       ...object.slice(index + 1),
     ]);
+  }
+
+  loadSemanticSearchSettings() {
+    const storedTopK = parseInt(
+      localStorage.getItem(this.semanticSearchTopKStorageKey),
+      10
+    );
+    const semanticSearchTopK =
+      !Number.isNaN(storedTopK) && storedTopK > 0 ? storedTopK : 10;
+    this.setState({ semanticSearchTopK });
+    localStorage.setItem(this.semanticSearchTopKStorageKey, semanticSearchTopK);
+
+    const storedStrategy = localStorage.getItem(
+      this.semanticSearchStrategyStorageKey
+    );
+    getStrategies(
+      (data) => {
+        const semanticStrategies = data?.strategies || [];
+        let semanticSearchStrategy = storedStrategy;
+        if (
+          !semanticSearchStrategy ||
+          !semanticStrategies.some(
+            (strategy) => strategy.name === semanticSearchStrategy
+          )
+        ) {
+          semanticSearchStrategy = semanticStrategies[0]?.name || 'top_k_mean';
+        }
+        this.setState({
+          semanticStrategies,
+          semanticSearchStrategy,
+        });
+        if (semanticSearchStrategy) {
+          localStorage.setItem(
+            this.semanticSearchStrategyStorageKey,
+            semanticSearchStrategy
+          );
+        }
+      },
+      () => {
+        if (storedStrategy) {
+          this.setState({ semanticSearchStrategy: storedStrategy });
+        }
+      }
+    );
   }
 
   initialiseLiveview() {
@@ -1515,9 +1512,7 @@ class Settings extends React.Component {
                 </BlockFooter>
               </Block>
             )}
-
           </div>
-
           <div>
             {/* General settings block */}
             {showCameraSection && (
@@ -2348,7 +2343,6 @@ class Settings extends React.Component {
 const mapStateToProps = (state /* , ownProps */) => ({
   config: state.agent.config,
   connected: state.wss.connected,
-  images: state.wss.images,
 });
 
 const mapDispatchToProps = (dispatch /* , ownProps */) => ({
@@ -2376,7 +2370,6 @@ Settings.propTypes = {
   t: PropTypes.func.isRequired,
   connected: PropTypes.bool.isRequired,
   config: PropTypes.objectOf(PropTypes.object).isRequired,
-  images: PropTypes.array.isRequired,
   dispatchVerifyHub: PropTypes.func.isRequired,
   dispatchVerifyPersistence: PropTypes.func.isRequired,
   dispatchVerifySecondaryPersistence: PropTypes.func.isRequired,
