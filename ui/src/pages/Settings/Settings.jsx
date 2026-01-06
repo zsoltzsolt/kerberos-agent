@@ -24,6 +24,8 @@ import { send } from '@giantmachines/redux-websocket';
 import './Settings.scss';
 import timezones from './timezones';
 import getStrategies from '../../api/strategies';
+import appConfig from '../../config';
+import ImageCanvas from '../../components/ImageCanvas/ImageCanvas';
 import {
   addRegion,
   updateRegion,
@@ -97,8 +99,6 @@ class Settings extends React.Component {
 
     this.tags = {
       general: ['timezone', 'generic', 'general'],
-      mqtt: ['mqtt', 'message broker', 'events', 'broker'],
-      'stun-turn': ['webrtc', 'stun', 'turn', 'livestreaming'],
       'kerberos-hub': [
         'kerberos hub',
         'dashboard',
@@ -705,13 +705,18 @@ class Settings extends React.Component {
     } = this.state;
 
     const { config: c, t } = this.props;
-    const { config } = c;
+    const config = c ? c.config : null;
+    const regionPolygons =
+      config && config.region && config.region.polygon
+        ? config.region.polygon
+        : [];
+    const snapshotUrl = `${appConfig.API_URL}/camera/snapshot/jpeg`;
+    const regionDevice = config ? config.key || config.name || '' : '';
 
     // Determine which section(s) to be shown, depending on the searching criteria.
     let showOverviewSection = false;
     let showRecordingSection = false;
     let showCameraSection = false;
-    let showStreamingSection = false;
     let showPersistenceSection = false;
     let showSemanticSearchSection = false;
 
@@ -720,7 +725,6 @@ class Settings extends React.Component {
         showOverviewSection = true;
         showCameraSection = true;
         showRecordingSection = true;
-        showStreamingSection = true;
         showPersistenceSection = true;
         showSemanticSearchSection = true;
         break;
@@ -732,9 +736,6 @@ class Settings extends React.Component {
         break;
       case 'recording':
         showRecordingSection = true;
-        break;
-      case 'streaming':
-        showStreamingSection = true;
         break;
       case 'persistence':
         showPersistenceSection = true;
@@ -767,9 +768,6 @@ class Settings extends React.Component {
               break;
             case 'recording':
               showRecordingSection = match;
-              break;
-            case 'streaming':
-              showStreamingSection = match;
               break;
             case 'persistence':
               showPersistenceSection = match;
@@ -828,15 +826,6 @@ class Settings extends React.Component {
               onClick={() => this.changeTab('recording')}
               icon={<Icon label="refresh" />}
             />
-            {config.offline !== 'true' && (
-              <Tab
-                label={t('settings.submenu.streaming')}
-                value="streaming"
-                active={selectedTab === 'streaming'}
-                onClick={() => this.changeTab('streaming')}
-                icon={<Icon label="livestream" />}
-              />
-            )}
             {config.offline !== 'true' && (
               <Tab
                 label={t('settings.submenu.persistence')}
@@ -978,12 +967,12 @@ class Settings extends React.Component {
                 </BlockHeader>
                 <BlockBody>
                   <p>{t('settings.overview.description_general')}</p>
-                  <Input
+                  {/* <Input
                     noPadding
                     label={t('settings.overview.key')}
                     disabled
                     defaultValue={config.key}
-                  />
+                  /> */}
 
                   <Input
                     noPadding
@@ -1018,7 +1007,7 @@ class Settings extends React.Component {
                     }
                   />
                   <br />
-                  <hr />
+                  {/* <hr />
                   <p>
                     {t('settings.overview.description_advanced_configuration')}
                   </p>
@@ -1034,7 +1023,7 @@ class Settings extends React.Component {
                       <span>{t('settings.overview.offline_mode')}</span>
                       <p>{t('settings.overview.description_offline_mode')}</p>
                     </div>
-                  </div>
+                  </div> */}
                 </BlockBody>
                 <BlockFooter>
                   <Button
@@ -1163,30 +1152,6 @@ class Settings extends React.Component {
                 </BlockHeader>
                 <BlockBody>
                   <p>{t('settings.recording.description_recording')}</p>
-                  <div className="toggle-wrapper">
-                    <Toggle
-                      on={config.capture.continuous === 'true'}
-                      disabled={false}
-                      onClick={(event) =>
-                        this.onUpdateToggle(
-                          'capture',
-                          'continuous',
-                          event,
-                          config.capture
-                        )
-                      }
-                    />
-                    <div>
-                      <span>
-                        {t('settings.recording.continuous_recording')}
-                      </span>
-                      <p>
-                        {t(
-                          'settings.recording.description_continuous_recording'
-                        )}
-                      </p>
-                    </div>
-                  </div>
 
                   <Input
                     noPadding
@@ -1235,7 +1200,7 @@ class Settings extends React.Component {
                           )
                         }
                       />
-                      <Input
+                      {/* <Input
                         noPadding
                         label={t('settings.recording.threshold')}
                         value={config.capture.pixelChangeThreshold}
@@ -1248,7 +1213,7 @@ class Settings extends React.Component {
                             config.capture
                           )
                         }
-                      />
+                      /> */}
                     </>
                   )}
                 </BlockBody>
@@ -1263,152 +1228,6 @@ class Settings extends React.Component {
               </Block>
             )}
 
-            {/* STUN/TURN block */}
-            {showStreamingSection && config.offline !== 'true' && (
-              <Block>
-                <BlockHeader>
-                  <h4>{t('settings.streaming.stun_turn')}</h4>
-                </BlockHeader>
-                <BlockBody>
-                  <p>{t('settings.streaming.description_stun_turn')}</p>
-                  <Input
-                    noPadding
-                    label={t('settings.streaming.stun_server')}
-                    value={config.stunuri}
-                    onChange={(value) =>
-                      this.onUpdateField('', 'stunuri', value, config)
-                    }
-                  />
-                  <Input
-                    noPadding
-                    label={t('settings.streaming.turn_server')}
-                    value={config.turnuri}
-                    onChange={(value) =>
-                      this.onUpdateField('', 'turnuri', value, config)
-                    }
-                  />
-                  <Input
-                    noPadding
-                    label={t('settings.streaming.turn_username')}
-                    value={config.turn_username}
-                    onChange={(value) =>
-                      this.onUpdateField('', 'turn_username', value, config)
-                    }
-                  />
-                  <Input
-                    noPadding
-                    label={t('settings.streaming.turn_password')}
-                    value={config.turn_password}
-                    onChange={(value) =>
-                      this.onUpdateField('', 'turn_password', value, config)
-                    }
-                  />
-                  <br />
-                  <div className="toggle-wrapper">
-                    <Toggle
-                      on={config.turn_force === 'true'}
-                      disabled={false}
-                      onClick={(event) =>
-                        this.onUpdateToggle('', 'turn_force', event, config)
-                      }
-                    />
-                    <div>
-                      <span>{t('settings.streaming.force_turn')}</span>
-                      <p>{t('settings.streaming.force_turn_description')}</p>
-                    </div>
-                  </div>
-                </BlockBody>
-                <BlockFooter>
-                  <Button
-                    label={t('buttons.save')}
-                    onClick={this.saveConfig}
-                    type="default"
-                    icon="pencil"
-                  />
-                </BlockFooter>
-              </Block>
-            )}
-
-            {/* STUN/TURN block */}
-            {showStreamingSection && config.offline !== 'true' && (
-              <Block>
-                <BlockHeader>
-                  <h4>{t('settings.streaming.stun_turn_forward')}</h4>
-                </BlockHeader>
-                <BlockBody>
-                  <p>{t('settings.streaming.stun_turn_description_forward')}</p>
-
-                  <div className="toggle-wrapper">
-                    <Toggle
-                      on={config.capture.forwardwebrtc === 'true'}
-                      disabled={false}
-                      onClick={(event) =>
-                        this.onUpdateToggle(
-                          'capture',
-                          'forwardwebrtc',
-                          event,
-                          config.capture
-                        )
-                      }
-                    />
-                    <div>
-                      <span>{t('settings.streaming.stun_turn_webrtc')}</span>
-                      <p>
-                        {t('settings.streaming.stun_turn_description_webrtc')}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="toggle-wrapper">
-                    <Toggle
-                      on={config.capture.transcodingwebrtc === 'true'}
-                      disabled={false}
-                      onClick={(event) =>
-                        this.onUpdateToggle(
-                          'capture',
-                          'transcodingwebrtc',
-                          event,
-                          config.capture
-                        )
-                      }
-                    />
-                    <div>
-                      <span>{t('settings.streaming.stun_turn_transcode')}</span>
-                      <p>
-                        {t(
-                          'settings.streaming.stun_turn_description_transcode'
-                        )}
-                      </p>
-                    </div>
-                  </div>
-
-                  {config.capture.transcodingwebrtc === 'true' && (
-                    <Input
-                      noPadding
-                      label={t('settings.streaming.stun_turn_downscale')}
-                      value={config.capture.transcodingresolution}
-                      placeholder="The % of the original resolution."
-                      onChange={(value) =>
-                        this.onUpdateNumberField(
-                          'capture',
-                          'transcodingresolution',
-                          value,
-                          config.capture
-                        )
-                      }
-                    />
-                  )}
-                </BlockBody>
-                <BlockFooter>
-                  <Button
-                    label={t('buttons.save')}
-                    onClick={this.saveConfig}
-                    type="default"
-                    icon="pencil"
-                  />
-                </BlockFooter>
-              </Block>
-            )}
 
             {showPersistenceSection && config.offline !== 'true' && (
               <Block>
@@ -1584,7 +1403,7 @@ class Settings extends React.Component {
             )}
 
             {/* General settings block */}
-            {showOverviewSection && (
+            {/* {showOverviewSection && (
               <Block>
                 <BlockHeader>
                   <h4>{t('settings.overview.encryption')}</h4>
@@ -1689,243 +1508,34 @@ class Settings extends React.Component {
                   />
                 </BlockFooter>
               </Block>
-            )}
+            )} */}
 
-            {showStreamingSection && config.offline !== 'true' && (
-              <Block>
-                <BlockHeader>
-                  <h4>{t('settings.streaming.mqtt')}</h4>
-                </BlockHeader>
-                <BlockBody>
-                  <p>
-                    {t('settings.streaming.description_mqtt')}{' '}
-                    <a
-                      href="https://doc.kerberos.io/hub/first-things-first/"
-                      rel="noopener noreferrer"
-                      target="_blank"
-                    >
-                      Kerberos Hub
-                    </a>{' '}
-                    {t('settings.streaming.description2_mqtt')}
-                  </p>
-                  <Input
-                    noPadding
-                    label={t('settings.streaming.mqtt_brokeruri')}
-                    value={config.mqtturi}
-                    onChange={(value) =>
-                      this.onUpdateField('', 'mqtturi', value, config)
-                    }
-                  />
-                  <Input
-                    noPadding
-                    label={t('settings.streaming.mqtt_username')}
-                    value={config.mqtt_username}
-                    onChange={(value) =>
-                      this.onUpdateField('', 'mqtt_username', value, config)
-                    }
-                  />
-                  <Input
-                    noPadding
-                    label={t('settings.streaming.mqtt_password')}
-                    value={config.mqtt_password}
-                    onChange={(value) =>
-                      this.onUpdateField('', 'mqtt_password', value, config)
-                    }
-                  />
-                </BlockBody>
-                <BlockFooter>
-                  <Button
-                    label={t('buttons.save')}
-                    onClick={this.saveConfig}
-                    type="default"
-                    icon="pencil"
-                  />
-                </BlockFooter>
-              </Block>
-            )}
 
-            {showStreamingSection && config.offline !== 'true' && (
-              <Block>
-                <BlockHeader>
-                  <h4>{t('settings.streaming.realtimeprocessing')}</h4>
-                </BlockHeader>
-                <BlockBody>
-                  <p>
-                    {t('settings.streaming.description_realtimeprocessing')}
-                  </p>
-
-                  <div className="toggle-wrapper">
-                    <Toggle
-                      on={config.realtimeprocessing === 'true'}
-                      disabled={false}
-                      onClick={(event) =>
-                        this.onUpdateToggle(
-                          '',
-                          'realtimeprocessing',
-                          event,
-                          config
-                        )
-                      }
-                    />
-                    <div>
-                      <span>
-                        {t('settings.streaming.realtimeprocessing_enabled')}
-                      </span>
-                      <p>
-                        {t(
-                          'settings.streaming.description_realtimeprocessing_enabled'
-                        )}
-                      </p>
-                    </div>
-                  </div>
-
-                  <Input
-                    noPadding
-                    label={t('settings.streaming.realtimeprocessing_topic')}
-                    value={config.realtimeprocessing_topic}
-                    placeholder="kerberos/keyframes/key"
-                    onChange={(value) =>
-                      this.onUpdateField(
-                        '',
-                        'realtimeprocessing_topic',
-                        value,
-                        config
-                      )
-                    }
-                  />
-                </BlockBody>
-                <BlockFooter>
-                  <Button
-                    label={t('buttons.save')}
-                    onClick={this.saveConfig}
-                    type="default"
-                    icon="pencil"
-                  />
-                </BlockFooter>
-              </Block>
-            )}
-
-            {/* General settings block */}
             {showRecordingSection && (
-              <>
-                <Block>
-                  <BlockHeader>
-                    <h4>{t('settings.recording.autoclean')}</h4>
-                  </BlockHeader>
-                  <BlockBody>
-                    <p>{t('settings.recording.description_autoclean')}</p>
-
-                    <div className="toggle-wrapper">
-                      <Toggle
-                        on={config.auto_clean === 'true'}
-                        disabled={false}
-                        onClick={(event) =>
-                          this.onUpdateToggle('', 'auto_clean', event, config)
-                        }
-                      />
-                      <div>
-                        <span>{t('settings.recording.autoclean_enable')}</span>
-                        <p>
-                          {t('settings.recording.autoclean_description_enable')}
-                        </p>
-                      </div>
-                    </div>
-
-                    {config.auto_clean === 'true' && (
-                      <Input
-                        noPadding
-                        label={t(
-                          'settings.recording.autoclean_max_directory_size'
-                        )}
-                        value={config.max_directory_size}
-                        placeholder={t(
-                          'settings.recording.autoclean_description_enable'
-                        )}
-                        onChange={(value) =>
-                          this.onUpdateNumberField(
-                            '',
-                            'max_directory_size',
-                            value,
-                            config
-                          )
-                        }
-                      />
-                    )}
-                  </BlockBody>
-                  <BlockFooter>
-                    <Button
-                      label={t('buttons.save')}
-                      type="default"
-                      icon="pencil"
-                      onClick={this.saveConfig}
-                    />
-                  </BlockFooter>
-                </Block>
-                <Block>
-                  <BlockHeader>
-                    <h4>{t('settings.recording.fragmentedrecordings')}</h4>
-                  </BlockHeader>
-                  <BlockBody>
-                    <p>
-                      {t('settings.recording.description_fragmentedrecordings')}
-                    </p>
-
-                    <div className="toggle-wrapper">
-                      <Toggle
-                        on={config.capture.fragmented === 'true'}
-                        disabled={false}
-                        onClick={(event) =>
-                          this.onUpdateToggle(
-                            'capture',
-                            'fragmented',
-                            event,
-                            config.capture
-                          )
-                        }
-                      />
-                      <div>
-                        <span>
-                          {t('settings.recording.fragmentedrecordings_enable')}
-                        </span>
-                        <p>
-                          {t(
-                            'settings.recording.fragmentedrecordings_description_enable'
-                          )}
-                        </p>
-                      </div>
-                    </div>
-
-                    {config.capture.fragmented === 'true' && (
-                      <Input
-                        noPadding
-                        label={t(
-                          'settings.recording.fragmentedrecordings_duration'
-                        )}
-                        value={config.capture.fragmentedduration}
-                        placeholder={t(
-                          'settings.recording.fragmentedrecordings_description_duration'
-                        )}
-                        onChange={(value) =>
-                          this.onUpdateNumberField(
-                            'capture',
-                            'fragmentedduration',
-                            value,
-                            config.capture
-                          )
-                        }
-                      />
-                    )}
-                  </BlockBody>
-                  <BlockFooter>
-                    <Button
-                      label="Save"
-                      type="default"
-                      icon="pencil"
-                      onClick={this.saveConfig}
-                    />
-                  </BlockFooter>
-                </Block>
-              </>
+              <Block>
+                <BlockHeader>
+                  <h4>{t('settings.recording.regionofinterest')}</h4>
+                </BlockHeader>
+                <BlockBody>
+                  <p>{t('settings.recording.description_regionofinterest')}</p>
+                  <ImageCanvas
+                    image={snapshotUrl}
+                    polygons={regionPolygons}
+                    device={regionDevice}
+                    onAddRegion={this.onAddRegion}
+                    onUpdateRegion={this.onUpdateRegion}
+                    onDeleteRegion={this.onDeleteRegion}
+                  />
+                </BlockBody>
+                <BlockFooter>
+                  <Button
+                    label={t('buttons.save')}
+                    type="default"
+                    icon="pencil"
+                    onClick={this.saveConfig}
+                  />
+                </BlockFooter>
+              </Block>
             )}
 
             {/* Persistence block */}

@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const SEARCH_API_URL = 'http://192.168.1.129:8000';
+const SEARCH_API_URL = 'http://192.168.1.7:8000';
 
 export default function doImageSearch(file, topK = 10, onSuccess, onError) {
   const formData = new FormData();

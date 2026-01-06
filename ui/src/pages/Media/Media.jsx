@@ -216,7 +216,7 @@ class Media extends React.Component {
       searchType,
     } = this.state;
     const searchTypes = [
-      { label: 'Video (vision)', value: 'vision' },
+      { label: 'Video', value: 'vision' },
       { label: 'Audio', value: 'audio' },
     ];
     const visibleEvents = events.filter((event) => !isDebugEvent(event));
@@ -257,7 +257,6 @@ class Media extends React.Component {
           <div style={{ minWidth: '220px' }}>
             <Dropdown
               isRadio
-              label="Search type"
               items={searchTypes}
               selected={[searchType]}
               onChange={this.handleSearchTypeChange}
@@ -280,7 +279,7 @@ class Media extends React.Component {
             icon="upload"
             type="default"
             onClick={() => this.fileInput.click()}
-            style={{ height: '50px', fontSize: '16px', padding: '0 30px' }}
+            style={{ height: '100px', fontSize: '16px', padding: '0 30px' }}
           />
         </div>
 
@@ -390,30 +389,28 @@ class Media extends React.Component {
                   </div>
                 );
               })
-            : visibleEvents.map((event) => {
-                return (
-                  <div
-                    key={event.key}
-                    onClick={() =>
-                      this.openModal(`${config.URL}/file/${event.key}`)
-                    }
-                  >
-                    <VideoCard
-                      isMediaWall
-                      videoSrc={`${config.URL}/file/${event.key}`}
-                      hours={event.time}
-                      month={event.short_day}
-                      videoStatus=""
-                      duration=""
-                      headerStatus="success"
-                      headerStatusTitle={t('events.type_motion')}
-                      label={event.camera_name}
-                      handleClickHD={() => true}
-                      handleClickSD={() => true}
-                    />
-                  </div>
-                );
-              })}
+            : visibleEvents.map((event) => (
+                <div
+                  key={event.key}
+                  onClick={() =>
+                    this.openModal(`${config.URL}/file/${event.key}`)
+                  }
+                >
+                  <VideoCard
+                    isMediaWall
+                    videoSrc={`${config.URL}/file/${event.key}`}
+                    hours={event.time}
+                    month={event.short_day}
+                    videoStatus=""
+                    duration=""
+                    headerStatus="success"
+                    headerStatusTitle={t('events.type_motion')}
+                    label={event.camera_name}
+                    handleClickHD={() => true}
+                    handleClickSD={() => true}
+                  />
+                </div>
+              ))}
         </div>
         {open && (
           <Modal>

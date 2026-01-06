@@ -87,22 +87,21 @@ class ImageCanvas extends React.Component {
     const h = image.height;
 
     this.editor.addContentSource(image).then(() => {
-      // Add exisiting polygons
+      // Add existing polygon (single region only)
       this.editor.RM.deleteAllRegions();
       const { polygons } = this.props;
-      if (polygons) {
-        for (let i = 0; i < polygons.length; i += 1) {
-          const polygon = polygons[i];
-          const regionData = this.tranformPolygon(polygon.coordinates);
-          if (regionData) {
-            const r = this.editor.scaleRegionToFrameSize(regionData, w, h);
-            if (this.editor && this.editor.RM) {
-              this.editor.RM.addRegion(
-                polygon.id,
-                r,
-                this.generateRandomTagsDescriptor(polygon.id)
-              );
-            }
+      const regionPolygons = Array.isArray(polygons) ? polygons.slice(0, 1) : [];
+      for (let i = 0; i < regionPolygons.length; i += 1) {
+        const polygon = regionPolygons[i];
+        const regionData = this.tranformPolygon(polygon.coordinates);
+        if (regionData) {
+          const r = this.editor.scaleRegionToFrameSize(regionData, w, h);
+          if (this.editor && this.editor.RM) {
+            this.editor.RM.addRegion(
+              polygon.id,
+              r,
+              this.generateRandomTagsDescriptor(polygon.id)
+            );
           }
         }
       }
@@ -110,6 +109,9 @@ class ImageCanvas extends React.Component {
       // Add new region to the editor when new region is created
       this.editor.onSelectionEnd = (regionData) => {
         if (regionData && regionData.x && regionData.y) {
+          if (this.editor && this.editor.RM) {
+            this.editor.RM.deleteAllRegions();
+          }
           const id = new Date().getTime().toString();
           const tags = this.generateRandomTagsDescriptor(id);
           const type = RegionDataType.Polygon;
@@ -232,7 +234,7 @@ class ImageCanvas extends React.Component {
 
 ImageCanvas.propTypes = {
   image: PropTypes.string.isRequired,
-  polygons: PropTypes.string.isRequired,
+  polygons: PropTypes.array.isRequired,
   device: PropTypes.string.isRequired,
   onAddRegion: PropTypes.func.isRequired,
   onUpdateRegion: PropTypes.func.isRequired,
