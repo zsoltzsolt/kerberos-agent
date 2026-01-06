@@ -18,20 +18,12 @@ const agent = (
             ...state.config.config,
             region: {
               ...state.config.config.region,
-              polygon: state.config.config.region.polygon
-                ? [
-                    {
-                      id: action.id,
-                      coordinates: action.polygon.points,
-                    },
-                    ...state.config.config.region.polygon,
-                  ]
-                : [
-                    {
-                      id: action.id,
-                      coordinates: action.polygon.points,
-                    },
-                  ],
+              polygon: [
+                {
+                  id: action.id,
+                  coordinates: action.polygon.points,
+                },
+              ],
             },
           },
         },
@@ -45,9 +37,7 @@ const agent = (
             ...state.config.config,
             region: {
               ...state.config.config.region,
-              polygon: state.config.config.region.polygon.filter(
-                (c) => c.id !== action.id
-              ),
+              polygon: [],
             },
           },
         },
@@ -61,11 +51,12 @@ const agent = (
             ...state.config.config,
             region: {
               ...state.config.config.region,
-              polygon: state.config.config.region.polygon.map((p) =>
-                p.id === action.id
-                  ? { id: action.id, coordinates: action.polygon.points }
-                  : p
-              ),
+              polygon: [
+                {
+                  id: action.id,
+                  coordinates: action.polygon.points,
+                },
+              ],
             },
           },
         },
